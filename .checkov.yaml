@@ -1,0 +1,4 @@
+# Accepted findings, each with a reason. Everything else should be fixed.
+skip-check:
+  # NLB/ALB access logs need a log bucket per account; planned with central logging.
+  - CKV_AWS_91

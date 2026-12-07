@@ -1,0 +1,5 @@
+bucket       = "example-network-tfstate"
+key          = "network-platform/terraform.tfstate"
+region       = "eu-central-1"
+encrypt      = true
+use_lockfile = true

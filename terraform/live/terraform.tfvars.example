@@ -1,0 +1,15 @@
+organization_arn = "arn:aws:organizations::111111111111:organization/o-example"
+
+account_ids = {
+  "network"          = "111111111111"
+  "workload-prod"    = "222222222222"
+  "workload-nonprod" = "333333333333"
+}
+
+endpoint_service_certificates = {
+  "payments-api" = "arn:aws:acm:eu-central-1:222222222222:certificate/00000000-0000-0000-0000-000000000000"
+}
+
+endpoint_service_principals = {
+  "payments-api" = ["arn:aws:iam::444444444444:root"]
+}

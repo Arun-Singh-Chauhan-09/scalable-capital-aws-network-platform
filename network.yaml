@@ -1,0 +1,82 @@
+# Single source of truth for the network.
+# Terraform reads this file (yamldecode) and `netcheck validate` checks it in CI
+# before any plan runs, so a bad CIDR or a broken segment rule never reaches AWS.
+
+region: eu-central-1
+# AZ *IDs*, not names: euc1-az1 is the same physical AZ in every account,
+# while "eu-central-1a" can map to a different AZ per account.
+az_ids: [euc1-az1, euc1-az2, euc1-az3]
+
+organization:
+  supernet: 10.0.0.0/8
+
+# Transit Gateway segments. Each segment has its own TGW route table.
+# propagate_to: which route tables learn the routes of this segment's attachments.
+# Two attachments can talk only if each one's routes are in the other's table.
+segments:
+  shared:
+    supernet: 10.0.0.0/16
+    propagate_to: [shared, prod, nonprod]
+  prod:
+    supernet: 10.16.0.0/12
+    propagate_to: [prod, shared, partner]
+  nonprod:
+    supernet: 10.32.0.0/12
+    propagate_to: [nonprod, shared]
+  partner:
+    propagate_to: [prod]
+
+# Pairs that must never be able to reach each other (checked in both directions).
+policy:
+  deny:
+    - [prod, nonprod]
+    - [partner, nonprod]
+    - [partner, shared]
+
+vpcs:
+  shared-services:
+    account: network
+    segment: shared
+    cidr: 10.0.0.0/20
+  payments-prod:
+    account: workload-prod
+    segment: prod
+    cidr: 10.16.0.0/20
+  brokerage-prod:
+    account: workload-prod
+    segment: prod
+    cidr: 10.16.16.0/20
+  payments-nonprod:
+    account: workload-nonprod
+    segment: nonprod
+    cidr: 10.32.0.0/20
+
+# External partners.
+partners:
+  # Exchange / clearing partner reached over two site-to-site VPN connections
+  # (two customer gateways = four tunnels) with BGP.
+  exchange-gateway:
+    type: site-to-site-vpn
+    segment: partner
+    cidrs: [172.20.0.0/24]
+    bgp_asn: 65010
+    customer_gateways: [203.0.113.10, 203.0.113.20]
+  # Market-data vendor that publishes a PrivateLink endpoint service.
+  market-data:
+    type: privatelink-consumer
+    consumer_vpc: brokerage-prod
+    domain: feed.marketdata.example
+    service_name: com.amazonaws.vpce.eu-central-1.vpce-svc-0123456789abcdef0
+
+# Services we expose to partners over PrivateLink.
+endpoint_services:
+  payments-api:
+    vpc: payments-prod
+    port: 443
+    acceptance_required: true
+
+dns:
+  platform_zone: internal.scalable.example
+  onprem_forward:
+    domain: corp.example
+    target_ips: [172.20.0.53, 172.20.0.54]

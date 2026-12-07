@@ -1,0 +1,10 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tf-outputs.json
+backend.hcl
+terraform.tfvars
+__pycache__/
+.pytest_cache/
+.ruff_cache/
